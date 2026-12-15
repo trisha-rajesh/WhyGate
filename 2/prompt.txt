@@ -1,0 +1,8 @@
+<pasted_content id="3352">
+Add these files. Do not use shell=True anywhere.
+
+data/review_comments.md: 3 short past review comments, one of which rejects an unbounded retry loop and references the March retry storm incident.
+samples/risky_pr.diff: a diff that adds an unbounded while True retry with no backoff to an outbound payment call. samples/safe_pr.diff: a diff that uses exponential backoff with jitter and at most 5 attempts.
+entire_adapter.py: get_intent(checkpoint_id) runs entire checkpoint explain <id> via subprocess.run with a list of arguments, validates the ID against ^[0-9A-Z]{26}$ first, and returns the text. If the call fails, return an empty string and print a warning.
+reviewer.py and a review command in memory_app.py: python memory_app.py review samples/risky_pr.diff --checkpoint <id>. First version: pass the whole raw diff text to cognee.recall(), then ask an LLM to produce a verdict (PASS, FLAG or BLOCK) with findings. Each finding must cite its source file. Add a --no-memory flag that skips recall.
+</pasted_content id="3352">

@@ -3,7 +3,7 @@
   "checkpoint_id": "01M9XY22AE5RZ5PJHNHJ9B4N2Q",
   "strategy": "manual-commit",
   "branch": "main",
-  "checkpoints_count": 4,
+  "checkpoints_count": 5,
   "files_touched": [
     "data/review_comments.md",
     "entire_adapter.py",
@@ -26,22 +26,29 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": "/1/prompt.txt"
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 41,
-    "cache_creation_tokens": 67200,
-    "cache_read_tokens": 887549,
-    "output_tokens": 7334,
-    "api_call_count": 18
+    "input_tokens": 65,
+    "cache_creation_tokens": 101280,
+    "cache_read_tokens": 1362992,
+    "output_tokens": 12980,
+    "api_call_count": 28
   },
   "redaction": {
-    "replacements": 7,
+    "replacements": 9,
     "layers": {
       "betterleaks": 0,
       "connection_string": 0,
       "credential_key": 0,
-      "credential_value": 7,
+      "credential_value": 9,
       "credentialed_uri": 0,
       "entropy": 0,
       "key_context": 0,
