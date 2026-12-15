@@ -1,0 +1,1 @@
+Scan for security vulnerabilities in my code and third-party libraries using Snyk, and use the context returned by Snyk to fix them.
