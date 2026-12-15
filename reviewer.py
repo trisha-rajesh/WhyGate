@@ -32,6 +32,10 @@ Rules:
 - BLOCK for violations of a standard or a pattern tied to a past incident; FLAG for concerns worth a human look; PASS when there are none.
 - Every finding's evidence MUST be a verbatim quote (exact words, no paraphrase) from the recalled team memory. Do not name sources; they are computed afterwards.
 - Omit any concern that the recalled memory does not directly support.
+- Return at most one finding per distinct source document, and prefer these kinds when supported:
+  a rule finding quoting a standard (data/standards.md), a precedent finding quoting a past incident
+  (data/incident_2026-03-retry-storm.md), and, only if relevant, a finding quoting a review comment (data/review_comments.md).
+  Quote each one from its own chunk; never reuse one quote for two findings.
 - PASS must have an empty findings list."""
 
 
@@ -44,6 +48,7 @@ Mix incident-style and standards-style queries. Do not paste code into queries.
 Respond with JSON only: {"queries": ["...", "..."]}"""
 
 MAX_QUERIES = 3
+INCIDENT_QUERY = "past incidents involving retry loops and their root cause"
 MAX_QUERY_CHARS = 200
 
 
@@ -62,9 +67,12 @@ async def build_queries(diff_text: str, intent: str) -> list[str]:
     try:
         raw = json.loads(response.choices[0].message.content).get("queries", [])
     except (json.JSONDecodeError, AttributeError):
-        return []
+        return [INCIDENT_QUERY]
     queries = [q.strip()[:MAX_QUERY_CHARS] for q in raw if isinstance(q, str) and q.strip()]
-    return queries[:MAX_QUERIES]
+    queries = queries[:MAX_QUERIES]
+    if INCIDENT_QUERY not in queries:
+        queries.append(INCIDENT_QUERY)  # always retrieve incident chunks, whatever the LLM wrote
+    return queries
 
 
 def _chunk_text(entry) -> str | None:
@@ -120,6 +128,16 @@ def _source_path(item: str) -> str | None:
     return f"data/{name}" if (DATA_DIR / name).is_file() else None
 
 
+def _locate_in_data(evidence_norm: str) -> str | None:
+    """Fallback for chunks without a Source header: the data file whose text contains the quote, if exactly one does."""
+    hits = [
+        f"data/{p.name}"
+        for p in sorted(DATA_DIR.iterdir())
+        if p.is_file() and evidence_norm in _norm(p.read_text(encoding="utf-8"))
+    ]
+    return hits[0] if len(hits) == 1 else None
+
+
 def ground_findings(findings: list, items: list[str]) -> list[dict]:
     """Compute each finding's source from the recalled text; drop findings whose evidence is not a verbatim quote."""
     normalized = [(_norm(i), _source_path(i)) for i in items]
@@ -136,12 +154,22 @@ def ground_findings(findings: list, items: list[str]) -> list[dict]:
         severity = str(f.get("severity", "FLAG")).upper()
         if severity not in SEVERITIES:
             severity = "FLAG"
-        source = next((m for m in matches if m), None)
+        source = next((m for m in matches if m), None) or _locate_in_data(evidence)
         if source is None:
             source = UNCITED
             severity = SEVERITIES[max(SEVERITIES.index(severity) - 1, 0)]
         grounded.append({**f, "source": source, "severity": severity})
-    return grounded
+    return _one_per_source(grounded)
+
+
+def _one_per_source(findings: list[dict]) -> list[dict]:
+    """Keep the most severe finding for each distinct source, most severe first."""
+    best: dict[str, dict] = {}
+    for f in findings:
+        cur = best.get(f["source"])
+        if cur is None or SEVERITIES.index(f["severity"]) > SEVERITIES.index(cur["severity"]):
+            best[f["source"]] = f
+    return sorted(best.values(), key=lambda f: -SEVERITIES.index(f["severity"]))
 
 
 async def review(diff_text: str, checkpoint_id: str | None = None, use_memory: bool = True) -> dict:
