@@ -1,0 +1,54 @@
+diff --git a/checkout/payments_client.py b/checkout/payments_client.py
+index 3f2a1b0..5d7e2a9 100644
+--- a/checkout/payments_client.py
++++ b/checkout/payments_client.py
+@@ -1,12 +1,27 @@
++import random
++import time
++
+ import requests
+ 
+ PAYMENTS_URL = "https://payments.internal/v1/charge"
++MAX_ATTEMPTS = 5
++BASE_DELAY_S = 0.5
+ 
+ 
+ def charge(order_id: str, amount_cents: int) -> dict:
+     """Charge the customer for an order."""
+-    resp = requests.post(PAYMENTS_URL, json={"order": order_id, "amount": amount_cents}, timeout=5)
+-    resp.raise_for_status()
+-    return resp.json()
++    for attempt in range(MAX_ATTEMPTS):
++        try:
++            resp = requests.post(
++                PAYMENTS_URL, json={"order": order_id, "amount": amount_cents}, timeout=5
++            )
++            resp.raise_for_status()
++            return resp.json()
++        except requests.RequestException:
++            if attempt == MAX_ATTEMPTS - 1:
++                raise
++            # Exponential backoff with full jitter
++            time.sleep(random.uniform(0, BASE_DELAY_S * 2**attempt))
++    raise RuntimeError("unreachable")
+diff --git a/tests/test_payments_client.py b/tests/test_payments_client.py
+new file mode 100644
+index 0000000..a1b2c3d
+--- /dev/null
++++ b/tests/test_payments_client.py
+@@ -0,0 +1,14 @@
++from unittest import mock
++
++import requests
++
++from checkout import payments_client
++
++
++def test_charge_gives_up_after_five_attempts():
++    with mock.patch.object(payments_client.requests, "post", side_effect=requests.ConnectionError) as post, \
++         mock.patch.object(payments_client.time, "sleep"):
++        try:
++            payments_client.charge("o1", 100)
++        except requests.ConnectionError:
++            pass
++    assert post.call_count == 5
