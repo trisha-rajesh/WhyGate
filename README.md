@@ -1,6 +1,6 @@
 # WhyGate
 
-A memory-backed pull request reviewer for **Track 4: AI Code Review and Governance**.
+Built for Agentic AI Hackathon 2.0, powered by Cognee and Entire. A memory-backed pull request reviewer for **Track 4: AI Code Review and Governance**.
 
 WhyGate reads a PR diff together with the *intent* behind it, checks both against what your team already knows (past incidents, engineering standards, earlier review comments), and returns a verdict of **PASS**, **FLAG** or **BLOCK**. Every finding is backed by a citation quoted verbatim from your own records.
 
