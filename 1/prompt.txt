@@ -1,0 +1,1 @@
+Recall is weak when I pass the raw diff. Instead, first summarize the diff's risky patterns and the agent's stated intent into 2 or 3 short queries (for example "past incidents involving unbounded retries" and "standards for outbound call retries"), call cognee.recall() for each, and give only those results to the reviewer. Keep the citation requirement.
